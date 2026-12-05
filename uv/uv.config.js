@@ -10,12 +10,14 @@
 
   // Working public bare servers (probed order)
   var bareServers = [
+    "https://twilight-cake-6f4c.weswoodland13.workers.dev/",
     "https://tomp.app/",
-    "https://twilight-cake-6f4c.weswoodland13.workers.dev/"
+    "https://bare.benrogo.net/",
+    "https://bare-server.pro/"
   ];
 
   try {
-    var custom = localStorage.getItem("mount_bare");
+    var custom = localStorage.getItem("wes_bare");
     if (custom && /^https?:\/\//i.test(custom)) {
       bareServers = [custom.replace(/\/?$/, "/")].concat(
         bareServers.filter(function (u) { return u.indexOf(custom.replace(/\/?$/, "/")) === -1; })

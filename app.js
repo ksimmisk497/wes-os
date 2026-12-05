@@ -6,14 +6,21 @@ const WES_IMAGINE_URL = WES_AI_URL + "/api/image";
 
 function ensureProxySW() {
   if (window.__wesSWPromise) return window.__wesSWPromise;
-  if (typeof registerSW === "function") {
-    window.__wesSWPromise = registerSW().catch(function () {}).then(function () {
-      window.__wesSWReady = true;
-    });
+  if (location.protocol === "file:" || location.origin === "null") {
+    window.__wesSWPromise = Promise.reject(new Error("Open Wes OS on HTTPS or localhost — the proxy cannot run from a local file."));
     return window.__wesSWPromise;
   }
-  window.__wesSWReady = true;
-  return Promise.resolve();
+  if (typeof registerSW === "function") {
+    window.__wesSWPromise = registerSW()
+      .then(function () { window.__wesSWReady = true; })
+      .catch(function (err) {
+        window.__wesSWReady = false;
+        throw err;
+      });
+    return window.__wesSWPromise;
+  }
+  window.__wesSWReady = false;
+  return Promise.reject(new Error("Proxy scripts failed to load."));
 }
 function toProxyUrl(raw) {
   var url = raw;
@@ -536,15 +543,19 @@ function renderGames(root) {
           <input id="games-search" type="search" placeholder="Search games" />
           <span id="games-count">Loading…</span>
         </div>
-        <div class="games-grid" id="games-grid"></div>
-        <button type="button" class="games-more" id="games-more" hidden>Load more</button>
+        <div class="games-scroll" id="games-scroll">
+          <div class="games-grid" id="games-grid"></div>
+        </div>
+        <div class="games-foot">
+          <button type="button" class="games-more" id="games-more" hidden>Load more</button>
+        </div>
       </div>
       <div class="games-player" id="games-player" hidden>
         <div class="games-player-bar">
           <button type="button" id="games-back">← Back</button>
           <b id="games-title">Game</b>
         </div>
-        <iframe id="games-frame" title="Game" allowfullscreen></iframe>
+        <iframe id="games-frame" title="Game" allowfullscreen allow="gamepad; fullscreen; autoplay"></iframe>
       </div>
     </div>`;
 
@@ -563,11 +574,22 @@ function renderGames(root) {
   const PAGE = 60;
 
   function playGame(g) {
-    titleEl.textContent = g.name;
+    if (!g || !g.url) return;
+    titleEl.textContent = g.name || "Game";
     library.hidden = true;
     player.hidden = false;
-    // Prefer direct game URL; UV can break some HTML5 games
-    frame.src = g.url;
+    frame.removeAttribute("src");
+    // Load through UV proxy so embeds aren't blocked by X-Frame-Options
+    ensureProxySW().then(function () {
+      var target = g.url;
+      try {
+        if (typeof toProxyUrl === "function") target = toProxyUrl(g.url);
+      } catch (e) {}
+      frame.src = target;
+    }).catch(function () {
+      // Fallback: direct URL
+      frame.src = g.url;
+    });
   }
 
   function addCards(slice) {
@@ -580,6 +602,7 @@ function renderGames(root) {
       const letter = b.querySelector(".game-letter");
       letter.textContent = (g.letter || g.name || "?").toString().charAt(0);
       img.src = g.img || GAMES_FALLBACK_ICON;
+      img.draggable = false;
       img.onerror = function () {
         if (this.dataset.fb === "1") {
           this.style.display = "none";
@@ -591,7 +614,11 @@ function renderGames(root) {
       };
       img.onload = function () { letter.style.opacity = "0"; };
       b.querySelector(".game-name").textContent = g.name;
-      b.onclick = () => playGame(g);
+      b.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        playGame(g);
+      });
       grid.appendChild(b);
     });
   }
@@ -600,6 +627,7 @@ function renderGames(root) {
     if (reset) {
       grid.innerHTML = "";
       shown = 0;
+      root.querySelector("#games-scroll").scrollTop = 0;
     }
     const slice = filtered.slice(shown, shown + PAGE);
     addCards(slice);
@@ -614,7 +642,10 @@ function renderGames(root) {
     renderPage(true);
   }
 
-  moreBtn.onclick = () => renderPage(false);
+  moreBtn.addEventListener("click", function (e) {
+    e.preventDefault();
+    renderPage(false);
+  });
   search.oninput = () => {
     clearTimeout(search._t);
     search._t = setTimeout(applyFilter, 150);
@@ -746,14 +777,32 @@ function renderBrowser(root) {
     };
   }
 
+  function showProxyError(err) {
+    var msg = (err && err.message) ? err.message : String(err || "Failed to fetch");
+    stage.innerHTML = "";
+    var box = document.createElement("div");
+    box.className = "web-home";
+    box.innerHTML = '<div class="web-home-inner" style="max-width:520px;text-align:left">' +
+      '<div class="web-logo"><span>Proxy error</span></div>' +
+      '<p style="color:#ccc;line-height:1.5;font-size:14px"></p>' +
+      '<p style="color:#888;font-size:12px;margin-top:10px">Host Wes OS on HTTPS (GitHub Pages / Cloudflare Pages). Bare server must be online. You can set a custom bare in localStorage key <code>wes_bare</code>.</p>' +
+      '</div>';
+    box.querySelector("p").textContent = msg;
+    stage.appendChild(box);
+  }
+
   function showFrame(url) {
     stage.innerHTML = "";
     const frame = document.createElement("iframe");
     frame.className = "web-frame";
     frame.setAttribute("allow", "fullscreen");
     frame.setAttribute("referrerpolicy", "no-referrer");
-    // Prefer UV proxy when available
-    frame.src = (typeof toProxyUrl === "function") ? toProxyUrl(url) : url;
+    try {
+      frame.src = (typeof toProxyUrl === "function") ? toProxyUrl(url) : url;
+    } catch (e) {
+      showProxyError(e);
+      return;
+    }
     stage.appendChild(frame);
   }
 
@@ -773,6 +822,10 @@ function renderBrowser(root) {
     urlInput.value = url;
     ensureProxySW().then(function () {
       showFrame(url);
+      renderTabs();
+      updateNav();
+    }).catch(function (err) {
+      showProxyError(err);
       renderTabs();
       updateNav();
     });
@@ -854,6 +907,14 @@ function renderMusic(root) {
   function load() {
     ensureProxySW().then(function () {
       frame.src = (typeof toProxyUrl === "function") ? toProxyUrl(MONO_URL) : MONO_URL;
+    }).catch(function (err) {
+      frame.removeAttribute("src");
+      root.querySelector(".mono-bar").insertAdjacentHTML(
+        "afterend",
+        '<div style="padding:20px;color:#ccc;font-size:13px">Proxy error: ' +
+          String((err && err.message) || err).replace(/</g, "&lt;") +
+          '<br><br>Open Wes OS over HTTPS (not as a file). Set localStorage wes_bare to your bare server URL if needed.</div>'
+      );
     });
   }
   root.querySelector("#mono-refresh").onclick = load;

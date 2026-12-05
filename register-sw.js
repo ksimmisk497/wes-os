@@ -3,7 +3,7 @@ var __dizzySWReady = null;
 
 async function registerSW() {
   if (location.protocol === "file:" || location.origin === "null") {
-    throw new Error("Open via HTTPS, not a local file.");
+    throw new Error("Proxy needs HTTPS (or localhost). Do not open index.html as a file.");
   }
   if (!navigator.serviceWorker) return;
   if (typeof __uv$config === "undefined") return;
