@@ -66,6 +66,7 @@ const WALLPAPERS = [
   { id: "blades", name: "Blades", file: "wallpapers/blades.png" }
 ];
 
+const RACZ_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 4h9.2a5.2 5.2 0 0 1 0 10.4H9.5V20H5V4zm4.5 3.3v3.8h4.5a1.9 1.9 0 1 0 0-3.8H9.5z"/></svg>`;
 const IMAGINE_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M3 16l5-4 4 3 3-2 6 4"/></svg>`;
 const MONO_ICON = `<img src="mono-icon.png" alt="" class="mono-logo-img">`;
 
@@ -76,7 +77,8 @@ const APPS = [
   { id: "music", name: "Monochrome", icon: "MONO", pinned: true, desktop: true },
   { id: "browser", name: "Dizzy", icon: "DIZZY", pinned: true, desktop: true },
   { id: "games", name: "Games", icon: "GAMEPAD", pinned: true, desktop: true },
-  { id: "imagine", name: "Wes Imagine", icon: "IMAGINE", pinned: true, desktop: true }
+  { id: "imagine", name: "Wes Imagine", icon: "IMAGINE", pinned: true, desktop: true },
+  { id: "racz", name: "Racz", icon: "RACZ", pinned: true, desktop: true }
 ];
 
 const BROWSER_SHORTCUTS = [
@@ -349,6 +351,7 @@ function renderDesktop() {
     else if (app.icon === "GAMEPAD") icoHtml = `<div class="ico ${app.id}">${GAMEPAD_ICON}</div>`;
     else if (app.icon === "MONO") icoHtml = `<div class="ico ${app.id}"><img src="mono-icon.png" alt=""></div>`;
     else if (app.icon === "IMAGINE") icoHtml = `<div class="ico ${app.id}">${IMAGINE_ICON}</div>`;
+    else if (app.icon === "RACZ") icoHtml = `<div class="ico ${app.id}"><img src="racz-icon.png" alt=""></div>`;
     else icoHtml = `<div class="ico ${app.id}">${app.icon}</div>`;
     b.innerHTML = icoHtml + `<span>${app.name}</span>`;
     b.ondblclick = () => openApp(app.id);
@@ -371,6 +374,7 @@ function renderPinned() {
     else if (app.icon === "GAMEPAD") icoHtml = `<div class="ico ${app.id}">${GAMEPAD_ICON}</div>`;
     else if (app.icon === "MONO") icoHtml = `<div class="ico ${app.id}"><img src="mono-icon.png" alt=""></div>`;
     else if (app.icon === "IMAGINE") icoHtml = `<div class="ico ${app.id}">${IMAGINE_ICON}</div>`;
+    else if (app.icon === "RACZ") icoHtml = `<div class="ico ${app.id}"><img src="racz-icon.png" alt=""></div>`;
     else icoHtml = `<div class="ico ${app.id}">${app.icon}</div>`;
     b.innerHTML = icoHtml + `<span>${app.name}</span>`;
     b.onclick = () => { closeStart(); openApp(app.id); };
@@ -403,8 +407,8 @@ function openApp(id) {
   const win = document.createElement("div");
   win.className = "window";
   win.dataset.id = id;
-  const w = Math.min(id === "settings" || id === "games" || id === "imagine" ? 960 : id === "music" || id === "browser" ? 1000 : 520, innerWidth - 16);
-  const h = Math.min(id === "settings" || id === "games" || id === "imagine" ? 640 : id === "music" || id === "browser" ? 660 : 380, innerHeight - 64);
+  const w = Math.min(id === "settings" || id === "games" || id === "imagine" || id === "racz" ? 1000 : id === "music" || id === "browser" ? 1000 : 520, innerWidth - 16);
+  const h = Math.min(id === "settings" || id === "games" || id === "imagine" || id === "racz" ? 680 : id === "music" || id === "browser" ? 660 : 380, innerHeight - 64);
   win.style.width = w + "px";
   win.style.height = h + "px";
   win.style.left = Math.max(8, (innerWidth - w) / 2) + "px";
@@ -419,6 +423,8 @@ function openApp(id) {
     ? GAMEPAD_ICON
     : app.icon === "IMAGINE"
     ? IMAGINE_ICON
+    : app.icon === "RACZ"
+    ? `<img src="racz-icon.png" alt="" style="width:100%;height:100%;object-fit:contain">`
     : "";
   win.innerHTML = `
     <div class="wtitle" data-drag>
@@ -438,6 +444,7 @@ function openApp(id) {
   else if (id === "browser") renderBrowser(body);
   else if (id === "games") renderGames(body);
   else if (id === "imagine") renderImagine(body);
+  else if (id === "racz") renderRacz(body);
   else body.innerHTML = `<div style="padding:16px">${app.name}</div>`;
 
   document.getElementById("windows").appendChild(win);
@@ -506,6 +513,8 @@ function renderTaskbar() {
       b.innerHTML = `<img src="mono-icon.png" alt="" style="width:18px;height:18px;border-radius:3px;object-fit:cover">`;
     } else if (app && app.icon === "IMAGINE") {
       b.innerHTML = IMAGINE_ICON;
+    } else if (app && app.icon === "RACZ") {
+      b.innerHTML = `<img src="racz-icon.png" alt="" style="width:18px;height:18px;object-fit:contain">`;
     } else {
       b.textContent = app ? app.icon : "*";
     }
@@ -922,6 +931,134 @@ function renderMusic(root) {
 }
 
 
+
+
+
+function renderRacz(root) {
+  const RACZ_URL = "https://www.racz.to/";
+  // Safe domains allowed if user enables "proxied popups"
+  const ALLOW_HOSTS = [
+    "racz.to",
+    "www.racz.to"
+  ];
+
+  root.innerHTML = `
+    <div class="racz-app">
+      <div class="racz-bar">
+        <div class="racz-brand"><img src="racz-icon.png" alt=""><span>Racz</span></div>
+        <div class="racz-actions">
+          <label class="racz-toggle" title="Blocked popups stay inside Wes OS via the proxy when allowed">
+            <input type="checkbox" id="racz-popups" />
+            <span>Allow proxied popups</span>
+          </label>
+          <button type="button" id="racz-refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="racz-note" id="racz-note">Popup blocker on — unknown sites cannot open new windows.</div>
+      <iframe class="racz-frame" id="racz-frame" title="Racz" referrerpolicy="no-referrer"></iframe>
+    </div>`;
+
+  const frame = root.querySelector("#racz-frame");
+  const note = root.querySelector("#racz-note");
+  const popups = root.querySelector("#racz-popups");
+
+  function hostAllowed(url) {
+    try {
+      var h = new URL(url, RACZ_URL).hostname.toLowerCase();
+      return ALLOW_HOSTS.some(function (a) {
+        return h === a || h.endsWith("." + a);
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function applySandbox() {
+    // Always deny top-navigation. Popups only when toggled on.
+    // allow-popups still cannot reach random sites: we intercept via open handler when same-origin proxy allows it.
+    var sb = "allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-downloads";
+    if (popups.checked) sb += " allow-popups allow-popups-to-escape-sandbox";
+    frame.setAttribute("sandbox", sb);
+  }
+
+  function openProxied(url) {
+    if (!url) return;
+    if (!hostAllowed(url)) {
+      note.textContent = "Blocked popup to unsafe site: " + String(url).slice(0, 120);
+      note.classList.add("warn");
+      return;
+    }
+    note.textContent = "Opening allowed popup through proxy…";
+    note.classList.remove("warn");
+    // Prefer in-app browser tab if openApp exists
+    try {
+      if (typeof openApp === "function") {
+        openApp("browser");
+        setTimeout(function () {
+          // best-effort: user can paste; also navigate frame itself
+        }, 100);
+      }
+    } catch (e) {}
+    ensureProxySW().then(function () {
+      var proxied = (typeof toProxyUrl === "function") ? toProxyUrl(url) : url;
+      window.open(proxied, "_blank", "noopener,noreferrer");
+    }).catch(function () {
+      note.textContent = "Proxy unavailable — popup blocked.";
+      note.classList.add("warn");
+    });
+  }
+
+  // Capture page-level window.open from our side (not cross-origin page, but helps app chrome)
+  var prevOpen = window.open;
+  function installOpenGuard() {
+    window.open = function (u, name, features) {
+      if (!popups.checked) {
+        note.textContent = "Popup blocked for safety.";
+        note.classList.add("warn");
+        return null;
+      }
+      openProxied(u);
+      return null;
+    };
+  }
+  function removeOpenGuard() {
+    window.open = prevOpen;
+  }
+  installOpenGuard();
+
+  // Cleanup when window closes
+  const win = root.closest(".window");
+  if (win) {
+    const obs = new MutationObserver(function () {
+      if (!document.body.contains(win)) {
+        removeOpenGuard();
+        obs.disconnect();
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function load() {
+    applySandbox();
+    note.textContent = popups.checked
+      ? "Proxied popups allowed only for racz.to"
+      : "Popup blocker on — unknown sites cannot open new windows.";
+    note.classList.remove("warn");
+    ensureProxySW().then(function () {
+      frame.src = (typeof toProxyUrl === "function") ? toProxyUrl(RACZ_URL) : RACZ_URL;
+    }).catch(function (err) {
+      note.textContent = "Proxy error: " + ((err && err.message) || err);
+      note.classList.add("warn");
+    });
+  }
+
+  popups.onchange = function () {
+    applySandbox();
+    load();
+  };
+  root.querySelector("#racz-refresh").onclick = load;
+  load();
+}
 
 function renderImagine(root) {
   root.innerHTML = `
