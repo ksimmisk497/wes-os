@@ -78,7 +78,7 @@ const APPS = [
   { id: "browser", name: "Dizzy", icon: "DIZZY", pinned: true, desktop: true },
   { id: "games", name: "Games", icon: "GAMEPAD", pinned: true, desktop: true },
   { id: "imagine", name: "Wes Imagine", icon: "IMAGINE", pinned: true, desktop: true },
-  { id: "racz", name: "Racz", icon: "RACZ", pinned: true, desktop: true }
+  { id: "racz", name: "daoban", icon: "RACZ", pinned: true, desktop: true }
 ];
 
 const BROWSER_SHORTCUTS = [
@@ -935,7 +935,7 @@ function renderMusic(root) {
 
 
 function renderRacz(root) {
-  const RACZ_URL = "https://www.racz.to/";
+  const RACZ_URL = "https://daoban.lol/";
   // Safe domains allowed if user enables "proxied popups"
   const ALLOW_HOSTS = [
     "racz.to",
